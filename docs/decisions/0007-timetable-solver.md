@@ -1,0 +1,7 @@
+# Timetable constraint engine and synthetic studio
+
+The pure TypeScript solver takes slots, rooms, qualified teachers and their availability/workload limits, meeting requirements and optional fixed placements. Independent validation detects invalid durations, room capacity/type, qualification, unavailable teachers, workload, and overlapping room/teacher/section. Preflight checks available room hours. Deterministic bounded backtracking returns a valid complete draft or a partial draft plus unplaced conflicts. A repair may split an oversized selected lab into balanced subgroups and preserves fixed meetings. The score is a heuristic using change cost, runs longer than 3 hours and student gaps; it stops at the first feasible complete solution, not a proven global optimum. Arbitrary preference weights and general overlapping lab-group member sets are not yet implemented.
+
+Timetable studio is explicitly synthetic, role-aware and local to the browser. It demonstrates 34 students versus 30 seats and a teacher clash, a balanced 17+17 repair, and a 34h vs 30h supply check. No actual campus draft is persisted/published yet. Next: live authorized snapshots from academic data, faculty qualification/availability setup, normalized timetable drafts, independent server-side validation, optimistic version control and registrar publication, then real change notices and workload reporting.
+
+Run npm test inside frontend for all CSV and solver tests. Run npm run build for the production build.
