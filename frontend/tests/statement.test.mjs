@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {readFileSync} from "node:fs";
+import ts from "typescript";
+const source=readFileSync(new URL("../src/lib/statement.ts",import.meta.url),"utf8");
+const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}});
+const {parseMoney,parseStatement}=await import("data:text/javascript;base64,"+Buffer.from(outputText).toString("base64"));
+const header="value_date,bank_reference,narration,direction,amount\n";
+test("integer paise and signed balances",()=>{assert.equal(parseMoney("28600.01"),2860001);assert.equal(parseMoney("-10.05",true),-1005);assert.throws(()=>parseMoney("1.001"));assert.throws(()=>parseMoney("1e3"));});
+test("quoted comma, escaped quote, BOM and CRLF",()=>{const r=parseStatement("\uFEFF"+header.replace("\n","\r\n")+'2026-12-10,REF1,"UPI, ""TEST""",credit,28600.00\r\n');assert.equal(r[0].narration,'UPI, "TEST"');assert.equal(r[0].amount_paise,2860000);});
+test("malformed files rejected",()=>{assert.throws(()=>parseStatement("wrong,header\n1,2"));assert.throws(()=>parseStatement(header+'2026-12-10,REF,"bad,credit,100'));assert.throws(()=>parseStatement(header+"2026-12-10,REF,X,debit,0"));assert.throws(()=>parseStatement(header+"2026-12-10,REF,X,invalid,10"));});

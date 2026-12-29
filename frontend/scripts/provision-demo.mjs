@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DEMO_EMAIL, DEMO_PASSWORD, DEMO_ROLE='registrar' }=process.env;
 const org='11111111-1111-4111-8111-111111111111';
-if(!SUPABASE_URL||!SUPABASE_SERVICE_ROLE_KEY||!DEMO_EMAIL||!DEMO_PASSWORD||DEMO_PASSWORD.length<14||!['registrar','admissions_officer'].includes(DEMO_ROLE)) throw new Error('Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DEMO_EMAIL, DEMO_PASSWORD (14+ chars); DEMO_ROLE registrar or admissions_officer.');
+if(!SUPABASE_URL||!SUPABASE_SERVICE_ROLE_KEY||!DEMO_EMAIL||!DEMO_PASSWORD||DEMO_PASSWORD.length<14||!['registrar','admissions_officer','accounts_officer','finance_head'].includes(DEMO_ROLE)) throw new Error('Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DEMO_EMAIL, DEMO_PASSWORD (14+ chars); DEMO_ROLE registrar, admissions_officer, accounts_officer or finance_head.');
 const client=createClient(SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const {data:campus,error:campusError}=await client.from('organizations').select('id,name').eq('id',org).single();
 if(campusError||campus?.name!=='Aster Demo University') throw new Error('Demo campus missing. Apply the synthetic seed in the correct project first.');
