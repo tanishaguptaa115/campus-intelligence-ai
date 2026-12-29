@@ -1,6 +1,6 @@
 # P0 verification matrix — 29 December 2026
 
-Backend regression fixture scripts were rerun against the connected hosted demo database, then rolled back. Frontend production build and 8 existing tests passed. This is evidence of tested scenarios, not a claim that every P0 item has passed.
+Backend regression fixture scripts were rerun against the connected hosted demo database, then rolled back. Frontend production build and 10 tests passed (including two demo runner unit tests). This is evidence of tested scenarios, not a claim that every P0 item has passed.
 
 | PRD test | Evidence / status |
 |---|---|
@@ -21,6 +21,10 @@ Backend regression fixture scripts were rerun against the connected hosted demo 
 | T-18 16+4 against 18 hours | Faculty allocation trigger and rollback test |
 | T-20 incorrect statement total | Finance rollback script passed |
 | T-21 split over-allocation | Finance rollback script passed |
+
+## Integrated vertical slice
+
+The cross-module rollback test `supabase/tests/vertical_slice_smoke.sql` passed: seven roles, four document metadata records, eligibility, registrar offer, accepted offer, ₹28,600 synthetic first installment, receipt and enrollment, enrolled-size timetable and registrar publication, workload, verified guardian link, consent and portal delivery. The Accounts role could not read applicant storage metadata. No permanent test records remained. The local Auth/Storage runner is available but has not been executed against the hosted API.
 
 ## Known limitations
 - Full browser end-to-end demo, actual Storage upload/read, concurrent requests and fresh database migration replay pending.

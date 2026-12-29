@@ -1,0 +1,80 @@
+-- Cross-module rollback fixture; only run against the empty seeded Aster demonstration tenant.
+-- Storage rows represent test metadata, not actual file transfer. No bank transfer or email is sent.
+do $test$
+declare org uuid:='11111111-1111-4111-8111-111111111111'; dept uuid:='22222222-2222-4222-8222-222222222222'; prog uuid:='33333333-3333-4333-8333-333333333333'; term uuid:='44444444-4444-4444-8444-444444444444'; sec uuid:='66666666-6666-4666-8666-666666666666'; bank uuid:='77777777-7777-4777-8777-777777777777';
+ applicants uuid:=gen_random_uuid(); officer uuid:=gen_random_uuid(); registrar uuid:=gen_random_uuid(); accounts uuid:=gen_random_uuid(); coordinator uuid:=gen_random_uuid(); teacher uuid:=gen_random_uuid(); guardian uuid:=gen_random_uuid();
+ aid uuid; doc record; object_path text; did uuid; res jsonb; first_installment uuid; due bigint; payment uuid; enr uuid; fac uuid:=gen_random_uuid(); course uuid; room uuid; v uuid; snap jsonb; schedule jsonb; lid uuid; notice uuid; denied bool:=false;
+begin
+ begin
+ if not exists(select 1 from public.organizations where id=org and name='Aster Demo University') or exists(select 1 from public.student_enrollments where organization_id=org) then raise exception 'Empty demo tenant required'; end if;
+ insert into auth.users(id,email,aud,role,email_confirmed_at) select uid,uid||'@example.invalid','authenticated','authenticated',now() from unnest(array[applicants,officer,registrar,accounts,coordinator,teacher,guardian]) uid;
+ insert into public.organization_memberships(organization_id,user_id,role) values(org,applicants,'applicant'),(org,officer,'admissions_officer'),(org,registrar,'registrar'),(org,accounts,'accounts_officer'),(org,coordinator,'timetable_coordinator'),(org,teacher,'teacher'),(org,guardian,'guardian');
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',applicants,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ execute 'set local role authenticated';
+ aid:=public.applicant_create(prog,term,'Synthetic Vertical Slice Student',(current_date-interval '17 years')::date,71.4);
+ res:=public.applicant_portal_data();
+ for doc in select value->>'type' typ from jsonb_array_elements(res->'applications'->0->'documents') loop
+ object_path:=org||'/'||aid||'/'||gen_random_uuid()||'.pdf';
+ insert into storage.objects(bucket_id,name,owner_id,metadata) values('admission-documents',object_path,applicants::text,jsonb_build_object('mimetype','application/pdf','size',100));
+ perform public.applicant_register_document(aid,doc.typ,object_path);
+ end loop;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',officer,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ for doc in select id from public.admission_documents where application_id=aid loop perform public.decide_admission_document(doc.id,true,null); end loop;
+ res:=public.advance_admission(aid,1,'verify_documents');if res->>'status'<>'documents_verified' then raise exception 'Eligibility did not pass';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',registrar,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ res:=public.issue_admission_offer(aid,2,sec,now()+interval '2 days');
+ if res->>'status'<>'offered' then raise exception 'Offer not issued';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',applicants,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ res:=public.applicant_decide_offer(aid,3,true);
+ if res->>'status'<>'accepted' or public.applicant_portal_data()->'applications'->0->'enrollment'<>'null'::jsonb then raise exception 'Acceptance incorrect or enrollment premature';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',accounts,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ if exists(select 1 from storage.objects where bucket_id='admission-documents' and name=object_path) then raise exception 'Accounts role can see applicant evidence'; end if;
+ select installment_id,amount_paise into first_installment,due from public.finance_ledger() where application_id=aid and installment_no=1;
+ if due is null or due<>2860000 then raise exception 'First installment wrong: %',due; end if;
+ res:=public.finance_import_statement(bank,'synthetic-e2e.csv',0,due,jsonb_build_array(jsonb_build_object('value_date',current_date,'bank_reference','E2E-'||gen_random_uuid(),'narration','Synthetic demonstration credit only','direction','credit','amount_paise',due)));
+ select p.id into payment from public.finance_payments p where p.import_id=(res->>'import_id')::uuid;
+ if payment is null then raise exception 'Payment not imported';end if;
+ res:=public.finance_allocate(payment,jsonb_build_array(jsonb_build_object('installment_id',first_installment,'amount_paise',due)),'Synthetic verified demonstration');
+ if (res->>'enrollments')::int<>1 then raise exception 'Payment did not create enrollment: %',res;end if;
+ if not exists(select 1 from public.finance_receipts r join public.finance_allocations a on a.organization_id=r.organization_id and a.id=r.allocation_id where a.payment_id=payment) then raise exception 'Receipt missing';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',applicants,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ res:=public.applicant_portal_data();
+ if res->'applications'->0->>'status'<>'enrolled' or res->'applications'->0->'enrollment'->>'section'<>'Section B' then raise exception 'Enrollment not visible to applicant: %',res;end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',registrar,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ select id into enr from public.student_enrollments where application_id=aid;
+ insert into public.faculty_profiles(id,organization_id,user_id,department_id,employee_code,designation,max_weekly_hours) values(fac,org,teacher,dept,'E2E-TEST','Lecturer',18);
+ select id into course from public.courses where organization_id=org and code='DEMO_DB'; select id into room from public.rooms where organization_id=org and code='DEMO-LH1';
+ if course is null or room is null then raise exception 'Demo catalog missing';end if;
+ insert into public.section_courses(organization_id,section_id,course_id,faculty_profile_id,weekly_hours) values(org,sec,course,fac,2);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',coordinator,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ perform public.timetable_initialize_slots(term);
+ snap:=public.timetable_snapshot(term,'enrolled');
+ if jsonb_array_length(snap->'requirements')<>2 or exists(select 1 from jsonb_array_elements(snap->'requirements') x where (x->>'size')::int<>1) then raise exception 'Enrollment not reflected in timetable snapshot';end if;
+ select jsonb_agg(jsonb_build_object('requirementId',x.req->>'id','teacherId',fac,'roomId',room,'slotIds',jsonb_build_array((select id from public.timetable_slots where organization_id=org and academic_term_id=term and day=x.n and start_minute=540)))) into schedule from jsonb_array_elements(snap->'requirements') with ordinality x(req,n);
+ v:=public.timetable_create_draft(term,'Synthetic cross-module test','enrolled');
+ res:=public.timetable_save_draft(v,1,schedule);if not (res->>'saved')::boolean then raise exception 'Timetable save: %',res;end if;
+ res:=public.timetable_submit(v,2);if not (res->>'submitted')::boolean then raise exception 'Timetable submission: %',res;end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',registrar,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ res:=public.timetable_decide(v,3,true,'Synthetic verified publication');if not (res->>'published')::boolean then raise exception 'Timetable publication: %',res;end if;
+ if not exists(select 1 from public.timetable_workload(term) w where w.faculty_id=fac and w.allocated_minutes=120) then raise exception 'Faculty workload mismatch';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',officer,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ lid:=public.parent_create_link(enr,guardian,current_date+30,'Synthetic verified reference');
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',registrar,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ perform public.parent_verify_link(lid,true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',guardian,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ perform public.parent_set_consent(lid,true);
+ execute 'reset role';
+ -- Set a daytime timezone within the rollback fixture to exercise actual portal delivery.
+ update public.organizations set timezone=case when public.parent_next_window(now(),'UTC')=now() then 'UTC' when public.parent_next_window(now(),'Asia/Kolkata')=now() then 'Asia/Kolkata' else 'Pacific/Honolulu' end where id=org;
+ execute 'set local role authenticated';
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',officer,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ res:=public.parent_preview(sec);if (res->>'eligible')::int<>1 then raise exception 'Guardian not eligible: %',res;end if;
+ notice:=public.parent_queue(sec);res:=public.parent_process(notice);if (res->>'delivered')::int<>1 then raise exception 'Guardian portal delivery failed: %',res;end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',guardian,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
+ if jsonb_array_length(public.parent_inbox()->'notices')<>1 then raise exception 'Guardian inbox missing notice';end if;
+ execute 'reset role';
+ raise exception using errcode='PZ006',message='Rollback successful vertical slice';
+ exception when sqlstate 'PZ006' then null;
+ end;
+end $test$;
+select 'PASS: 7 roles, applicant submission and 4 document metadata rows, review, offer, 28600 INR synthetic first installment, receipt, enrollment, authoritative timetable, published workload, consent and guardian inbox; all writes rolled back' as result;

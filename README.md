@@ -8,7 +8,7 @@ An individual, AI-assisted institutional operations project. It connects applica
 2. In `frontend`, run `npm ci`.
 3. Copy `.env.example` to `.env.local`. Set the Supabase project URL and public anon/publishable key only.
 4. Run `npm run dev`, then open the URL printed by Vite.
-5. Use a provisioned demo account for the intended role. See [demo runbook](docs/demo-runbook.md) for setup and the demo sequence.
+5. Use a provisioned demo account for the intended role. See [demo runbook](docs/demo-runbook.md) for the optional one-command synthetic Auth/Storage demo runner, required private local configuration and demo sequence.
 6. Verify with `npm test` and `npm run build`.
 
 The already-configured Supabase project has applied its hosted migrations. Do **not** blindly run database migration replay or reset against it. For a new empty project see [migration order](docs/migration-order.md).

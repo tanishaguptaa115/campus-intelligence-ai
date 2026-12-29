@@ -1,9 +1,29 @@
-# Five-role demonstration runbook
+# Multi-role demonstration runbook
 
 ## Prerequisites
 Use the configured **Aster Demo University** tenant only, not a real university. Open the repository in VS Code, install frontend packages, fill frontend/.env.local with the project URL and public key, then run `npm run dev`. No service-role or secret key belongs in any VITE_ variable.
 
 The synthetic catalog has a 30-seat laboratory, 40-seat lecture room, and demo database/Python courses. Faculty, student applications and guardian links are intentionally not pre-created. Do not import real student files or bank records.
+
+## One-command persistent synthetic demo (new)
+The new runner provisions **seven** distinct demo roles, signs in through the actual Auth API, uploads four real generated synthetic PDFs through Storage, checks downloaded bytes and Accounts-role denial, reviews and accepts an offer, imports an invented credit, creates a receipt/enrollment, publishes a timetable, and queues a guardian notice. It **persists** a single synthetic demo in the dedicated empty Aster tenant. Do not run it on a real campus or after creating accounts manually; it refuses an occupied tenant and stops on the first error rather than automatically retrying.
+
+Use Node.js 22+ in VS Code. From the frontend directory, create a private file named `.env.demo.local` (already ignored by Git):
+```dotenv
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+DEMO_CONFIRM=RUN_PERSISTENT_SYNTHETIC_DEMO
+```
+Fill the URL, public anon/publishable key and the private service-role key from your own Supabase project dashboard. Never put the privileged key in a VITE_ variable, a public repository, a screenshot, or a chat. Then run:
+
+```bash
+node --env-file=.env.demo.local scripts/demo-e2e.mjs
+```
+
+The script writes generated demo account credentials to a unique local `.env.demo-accounts-*.json` file (Git-ignored, owner-only permissions where supported). Use these credentials privately when opening each role in the frontend. Do not share the file. If an error stops the script, inspect the partially provisioned synthetic data; do not rerun automatically. The runner honours campus quiet hours, so guardian delivery may be deferred rather than delivered. No external messages or real payments are sent.
+
+**Verification:** runner syntax and its PDF/key-validation unit tests pass. The full real-network runner has not been executed here because the connected management service does not expose user login/provisioning. The separate `supabase/tests/vertical_slice_smoke.sql` completed against the actual hosted database using synthetic metadata and rolled back every record. Browser UI interaction remains a separate test.
 
 ## Provision private demo accounts
 Use Supabase Auth and tenant memberships or run `frontend/scripts/provision-demo.mjs` locally in a private terminal with a service-role key. The script requires:
