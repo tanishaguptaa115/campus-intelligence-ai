@@ -15,7 +15,8 @@ For an entirely new empty Supabase database, apply the files in lexical order:
 10. 20261229213000_parentconnect.sql
 11. 20261229214000_applicant_portal.sql
 12. 20261229215000_faculty_load_guard.sql
+13. 20261229220000_seat_expiry_and_knowledge.sql
 
-After the full schema, apply `supabase/seed/demo_academic.sql`, `supabase/seed/demo_finance.sql`, and optionally `supabase/seed/demo_catalog.sql`. Full clean-project replay has not been performed in this environment: fresh setup instructions are an ordered plan, not proof of a clean-room installation.
+After the full schema, apply `supabase/seed/demo_academic.sql`, `supabase/seed/demo_finance.sql`, and optionally `supabase/seed/demo_catalog.sql` and `supabase/seed/demo_knowledge.sql`. Full clean-project replay has not been performed in this environment: fresh setup instructions are an ordered plan, not proof of a clean-room installation.
 
 Hosted database: existing ten tracked migrations plus the new faculty load migration; the small audit correction was applied as a SQL fix and is present as a separate source file.
