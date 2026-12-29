@@ -1,0 +1,5 @@
+-- Read-only checks; does not substitute for authenticated integration tests.
+select c.relname,c.relrowsecurity from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname in ('admission_applications','admission_documents','student_enrollments');
+select tablename,policyname,cmd from pg_catalog.pg_policies where (schemaname='public' and tablename in ('admission_applications','admission_documents','student_enrollments')) or (schemaname='storage' and policyname in ('admission_object_insert','admission_object_read'));
+select id,public,file_size_limit,allowed_mime_types from storage.buckets where id='admission-documents';
+select proname,prosecdef,has_function_privilege('anon',p.oid,'execute') as anon_execute,has_function_privilege('authenticated',p.oid,'execute') as authenticated_execute from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and proname in ('create_admission','advance_admission','register_admission_document','review_admission_document');
