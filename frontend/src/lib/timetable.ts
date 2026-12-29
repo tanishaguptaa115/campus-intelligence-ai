@@ -1,9 +1,9 @@
 /** Deterministic weekly timetable solver. Times are minutes from midnight.
  * No network/DB dependencies; the caller provides an authorized snapshot. */
 export type Slot={id:string;day:number;start:number;end:number};
-export type Room={id:string;type:string;capacity:number};
-export type Teacher={id:string;qualifiedCourseIds:string[];maxMinutes:number;unavailableSlotIds:string[]};
-export type Requirement={id:string;sectionId:string;groupId?:string;size:number;courseId:string;roomType:string;minutes:number};
+export type Room={id:string;label?:string;type:string;capacity:number};
+export type Teacher={id:string;label?:string;qualifiedCourseIds:string[];maxMinutes:number;unavailableSlotIds:string[]};
+export type Requirement={id:string;sectionId:string;groupId?:string|null;partitionId?:string|null;sectionLabel?:string;courseLabel?:string;size:number;courseId:string;roomType:string;minutes:number};
 export type Placement={requirementId:string;roomId:string;teacherId:string;slotIds:string[];locked?:boolean};
 export type Snapshot={slots:Slot[];rooms:Room[];teachers:Teacher[];requirements:Requirement[];published?:Placement[]};
 export type Conflict={code:string;requirementIds:string[];message:string};
@@ -13,7 +13,7 @@ const same=(a:Placement,b:Placement)=>a.roomId===b.roomId&&a.teacherId===b.teach
 const overlap=(a:Slot,b:Slot)=>a.day===b.day&&a.start<b.end&&b.start<a.end;
 const time=(p:Placement,s:Snapshot)=>p.slotIds.map(id=>s.slots.find(x=>x.id===id)).filter((x):x is Slot=>!!x);
 const clash=(a:Placement,b:Placement,s:Snapshot)=>time(a,s).some(x=>time(b,s).some(y=>overlap(x,y)));
-const groupClash=(a:Requirement,b:Requirement)=>a.sectionId===b.sectionId&&(!a.groupId||!b.groupId||a.groupId===b.groupId);
+const groupClash=(a:Requirement,b:Requirement)=>a.sectionId===b.sectionId&&(!a.groupId||!b.groupId||a.partitionId!==b.partitionId||a.groupId===b.groupId);
 const problem=(code:string,requirementIds:string[],message:string):Conflict=>({code,requirementIds,message});
 function unique<T extends {id:string}>(values:T[]){return new Set(values.map(v=>v.id)).size===values.length;}
 export function preflight(s:Snapshot):Conflict[]{
