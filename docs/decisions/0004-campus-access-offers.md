@@ -1,0 +1,13 @@
+# Campus workspace and admission offers
+
+## Local setup
+In frontend, create .env.local from .env.example using the project URL and public anon/publishable key. Never put any service-role or secret key in a VITE_ variable. Run npm ci, then npm run dev. The UI signs in only existing staff accounts and checks live active memberships. The select_campus RPC checks membership before updating trusted app metadata, then the client refreshes its session.
+
+## Demo setup
+Run supabase/seed/demo_academic.sql on the dedicated demo database. It adds a synthetic campus, DCA programme, January 2027 intake, two sections, four required documents and a sample fee schedule. Run frontend/scripts/provision-demo.mjs locally using Node with SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DEMO_EMAIL, DEMO_PASSWORD (at least 14 characters) and optionally DEMO_ROLE=registrar or admissions_officer set in your private environment. Choose a demo account and password; do not commit or share secrets. The script checks the demo campus before creating an account and won't modify an existing identity. Sign in with the credentials you chose. Use synthetic applicant information and sample files only.
+
+## Workflow
+Staff create an enquiry, submit, upload evidence to a private bucket, verify or return documents, and run the configured qualifying-score rule. A low score results in a review status, not automatic rejection. A registrar issues an offer; section capacity, active holds and enrollment counts are checked under a section row lock; the hold and three-installment fee plan are atomic. Recording acceptance does not enroll the applicant. The former shortcut is blocked until finance reconciliation verifies the first installment. Expired holds do not count toward availability; a scheduled worker for explicit expiry status and wait-list suggestions is still pending.
+
+## Limits / next
+The current staff portal is not the complete PRD: applicant self-service, phone OTP, date of birth, duplicate detection, guardian consent, exact status taxonomy, recommendation/decision reasons, document requirement management UI, fee template management UI, payment confirmation/enrollment, hold expiry worker, and student portal are pending. Staff-only input is an interim workflow. The demo's instalment date offsets are illustrative configuration, not an institution's actual policy. Files use current application/tenant authorization; do not upload real identity documents. Browser sign-in and storage-byte roundtrip require provisioned credentials to test. The SQL test mocks a storage metadata row and JWT claims; it is not a browser authentication test.
