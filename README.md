@@ -1,78 +1,53 @@
 # Campus Intelligence
 
-**AI-Powered Institutional Management System**  
-AI Mill Internship Program 2027 · Problem Statement AIC-2027-P03
+**AI-powered Institutional Management System**  
+AI Mill Internship Program 2027 — Problem Statement AIC-2027-P03
 
-Campus Intelligence is an individual project to build a unified institutional management platform connecting admissions, finance, academic scheduling, faculty operations, guardian communication, institutional knowledge and placement workflows.
+Campus Intelligence is an individual project to build a unified institutional platform connecting admissions, finance, academic scheduling, faculty operations, guardian communication, institutional knowledge and placement workflows.
 
 ## Delivery principle
 
-**P0 functionality first.** Complete and test the required P0 workflows before investing in advanced P1/P2 enhancements. Prefer reliable end-to-end functionality over a large number of incomplete features.
+**P0 functionality first.** Complete and test the required P0 workflows before investing in advanced P1/P2 features. Prefer a small, reliable end-to-end product over a large collection of incomplete screens.
 
-## Planned P0 scope
+## Current implementation status
 
-The implementation will follow the official AI Mill project guidebook and its acceptance criteria. The current working scope includes:
+### Completed foundation
+- Supabase project connected and healthy.
+- Tenant identity foundation deployed: organizations, user profiles, memberships and append-only audit events.
+- RLS enabled and baseline policies installed for the identity foundation.
+- Academic master-data migration prepared/deployed separately: departments, academic terms, programmes, courses, rooms, faculty profiles, sections and section-course assignments.
 
-- Authentication, role-based access and audit history
-- Core institutional records (students, programmes, sections, rooms and faculty)
-- Admissions and enrollment workflow
-- Fee plans, instalments, bank CSV import and payment reconciliation
-- Timetable conflict detection and repair
-- Faculty workload management
-- Guardian consent and notification workflow
+### In progress
+- Authenticated onboarding and trusted active-organization claim issuance.
+- Admissions enquiry-to-enrollment vertical slice.
+- Automated security and workflow tests.
 
-The exact requirements and test cases will be tracked against the supplied guidebook. No module is considered complete until its workflow is implemented and tested.
+### Planned P0
+- Authentication, role-based access, tenant isolation and audit history.
+- Academic master data.
+- Enquiry-to-enrollment with document checklist and seat control.
+- Fee plans, instalments, invented bank CSV import and explainable payment reconciliation.
+- Timetable clash checks and simple repair proposals.
+- Faculty workload calculation.
+- Guardian linking, consent and one notice type.
 
-## Proposed architecture
+## Architecture
 
-A modular monolith:
-
-- `frontend/` — React + TypeScript user interface
-- `backend/` — Python + FastAPI application
-- `docs/` — architecture, requirements traceability and decisions
-- `infra/` — deployment and local development configuration
-
-Proposed data store: PostgreSQL.  
-Potential specialist components: Google OR-Tools for timetable constraints; deterministic Python matching for payment reconciliation; optional LLM/OCR integrations for approved AI workflows.
-
-Technology choices may be adjusted to match the official guidebook and validated implementation needs.
-
-## Repository structure
-
-```text
-campus-intelligence-ai/
-├── frontend/
-├── backend/
-├── docs/
-│   ├── architecture/
-│   ├── requirements/
-│   └── decisions/
-├── infra/
-├── .gitignore
-└── README.md
-```
-
-## Getting started
-
-The application scaffold and setup instructions will be added as the implementation is established. Do not add API keys, credentials, real student records, payment data or other sensitive information to Git.
+Modular monolith:
+- `frontend/` — React + TypeScript + Vite.
+- `backend/` — Python + FastAPI.
+- `supabase/` — PostgreSQL migrations and database checks.
+- `docs/` — architecture, requirements traceability and decisions.
 
 ## Data and safety
 
-- Use synthetic/demo records for development and demonstrations.
-- Keep secrets in environment variables and deployment secret stores.
-- Enforce role-based access and least privilege.
-- Require authorized human review for sensitive institutional decisions.
-- Keep an audit trail for consequential changes.
-- Do not treat AI-generated suggestions as authoritative decisions.
+- Use synthetic/demo records only.
+- Never commit API keys, database passwords, service-role keys, real student identity documents or payment records.
+- Keep service-role credentials server-side.
+- Enforce tenant isolation and least privilege with database RLS.
+- Require human approval for sensitive institutional decisions.
+- AI-generated suggestions are advisory and never authoritative decisions.
 
-## Development workflow
+## Local development
 
-1. Translate each official P0 requirement into an acceptance test.
-2. Implement the smallest complete end-to-end workflow.
-3. Test permissions, validation, persistence and failure cases.
-4. Integrate modules and verify cross-module consistency.
-5. Only after P0 passes, select high-value P1/P2 enhancements.
-
-## Status
-
-Repository initialized. Implementation has not yet been scaffolded.
+Setup instructions will be maintained in `docs/` as the frontend and backend scaffolding is inspected and verified.
