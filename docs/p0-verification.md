@@ -1,0 +1,29 @@
+# P0 verification matrix — 29 December 2026
+
+Backend regression fixture scripts were rerun against the connected hosted demo database, then rolled back. Frontend production build and 8 existing tests passed. This is evidence of tested scenarios, not a claim that every P0 item has passed.
+
+| PRD test | Evidence / status |
+|---|---|
+| T-01 last seat concurrent offers | Sequential capacity gate tested; simultaneous transactions not yet tested |
+| T-02 fee plan | Admissions and finance rollback workflow checked |
+| T-03 returned required document | Applicant rollback test passed |
+| T-04 expired hold frees capacity | Expiry filtering implemented; scheduled cleanup and time-based end-to-end test pending |
+| T-05 match scores 68/59/50 | Finance rollback script passed |
+| T-06 duplicate statement | Finance rollback script passed |
+| T-07 own refund approval denied | Adjustment rollback script passed |
+| T-08 34 students in 30-seat lab | Local constraint test passed |
+| T-09 repair | Local solver test, live 17+17 split fixture passed |
+| T-10 consent withdrawn | ParentConnect 34-student test passed |
+| T-11 34 lab hours vs 30 supply | Local preflight test passed |
+| T-12 another applicant's file | RLS metadata fixture passed; real URL test pending |
+| T-13 accounts opens mark sheet | Existing staff storage policy scopes read; actual authenticated browser and denial-audit verification pending |
+| T-16 hidden certificate instructions | No OCR/LLM document interpretation; explicit adversarial file test pending |
+| T-18 16+4 against 18 hours | Faculty allocation trigger and rollback test |
+| T-20 incorrect statement total | Finance rollback script passed |
+| T-21 split over-allocation | Finance rollback script passed |
+
+## Known limitations
+- Full browser end-to-end demo, actual Storage upload/read, concurrent requests and fresh database migration replay pending.
+- Email delivery/worker, automated seat-expiry status cleanup, self-service signup/OTP, complete guardian age-based consent renewal pending.
+- Allocation guard enforces base planned teaching hours per term. Laboratory-group workload is checked again by timetable constraints; other non-teaching duties, qualifications-only allocation and exceptions need more work.
+- Attendance, RAG, placement and advanced AI features not yet implemented.

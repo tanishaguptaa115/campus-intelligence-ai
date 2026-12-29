@@ -1,0 +1,21 @@
+# Migration ordering and hosted history
+
+Repository SQL filenames have been normalized to unique, dependency-ordered versions. This is a source-file rename only for the four already-applied modules; their contents are unchanged. The live Supabase migration history uses API-generated version values. Do not run `supabase db push`, repair history, or reset against the configured live project based on local filenames.
+
+For an entirely new empty Supabase database, apply the files in lexical order:
+1. 20261229161000_p0_identity_tenant_audit.sql
+2. 20261229162000_fix_audit_action_constraint.sql
+3. 20261229170000_p0_academic_master_data.sql
+4. 20261229180000_p0_admissions.sql
+5. 20261229190000_p0_campus_access_and_offers.sql
+6. 20261229200000_p0_finance.sql
+7. 20261229210000_p0_finance_adjustments.sql
+8. 20261229211000_live_timetable.sql
+9. 20261229212000_academic_admin.sql
+10. 20261229213000_parentconnect.sql
+11. 20261229214000_applicant_portal.sql
+12. 20261229215000_faculty_load_guard.sql
+
+After the full schema, apply `supabase/seed/demo_academic.sql`, `supabase/seed/demo_finance.sql`, and optionally `supabase/seed/demo_catalog.sql`. Full clean-project replay has not been performed in this environment: fresh setup instructions are an ordered plan, not proof of a clean-room installation.
+
+Hosted database: existing ten tracked migrations plus the new faculty load migration; the small audit correction was applied as a SQL fix and is present as a separate source file.

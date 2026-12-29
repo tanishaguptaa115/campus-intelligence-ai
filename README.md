@@ -1,53 +1,36 @@
 # Campus Intelligence
+AI Mill Internship Program 2027 · AIC-2027-P03
 
-**AI-powered Institutional Management System**  
-AI Mill Internship Program 2027 — Problem Statement AIC-2027-P03
+An individual, AI-assisted institutional operations project. It connects applicant admissions, document review, fee reconciliation, academic master records, timetable generation, faculty workload and guardian communication. The priority is reliable P0 workflows rather than claiming unfinished advanced features.
 
-Campus Intelligence is an individual project to build a unified institutional platform connecting admissions, finance, academic scheduling, faculty operations, guardian communication, institutional knowledge and placement workflows.
+## Run locally
+1. Clone this repository and open it in VS Code.
+2. In `frontend`, run `npm ci`.
+3. Copy `.env.example` to `.env.local`. Set the Supabase project URL and public anon/publishable key only.
+4. Run `npm run dev`, then open the URL printed by Vite.
+5. Use a provisioned demo account for the intended role. See [demo runbook](docs/demo-runbook.md) for setup and the demo sequence.
+6. Verify with `npm test` and `npm run build`.
 
-## Delivery principle
-
-**P0 functionality first.** Complete and test the required P0 workflows before investing in advanced P1/P2 features. Prefer a small, reliable end-to-end product over a large collection of incomplete screens.
-
-## Current implementation status
-
-### Completed foundation
-- Supabase project connected and healthy.
-- Tenant identity foundation deployed: organizations, user profiles, memberships and append-only audit events.
-- RLS enabled and baseline policies installed for the identity foundation.
-- Academic master-data migration prepared/deployed separately: departments, academic terms, programmes, courses, rooms, faculty profiles, sections and section-course assignments.
-
-### In progress
-- Authenticated onboarding and trusted active-organization claim issuance.
-- Admissions enquiry-to-enrollment vertical slice.
-- Automated security and workflow tests.
-
-### Planned P0
-- Authentication, role-based access, tenant isolation and audit history.
-- Academic master data.
-- Enquiry-to-enrollment with document checklist and seat control.
-- Fee plans, instalments, invented bank CSV import and explainable payment reconciliation.
-- Timetable clash checks and simple repair proposals.
-- Faculty workload calculation.
-- Guardian linking, consent and one notice type.
+The already-configured Supabase project has applied its hosted migrations. Do **not** blindly run database migration replay or reset against it. For a new empty project see [migration order](docs/migration-order.md).
 
 ## Architecture
+- React + TypeScript + Vite frontend; Supabase Auth, Postgres, RLS, Storage and RPCs form the currently functional backend.
+- Python/FastAPI scaffold exists for future server-side integrations; it is not required to run current P0 modules.
+- SQL migrations, synthetic seeds, rollback tests and module documentation are in `supabase/` and `docs/`.
+- Timetable generation uses a deterministic bounded constraint solver with independent server checks, not an LLM. Financial matching uses deterministic explainable rules, not automated discretionary approval.
 
-Modular monolith:
-- `frontend/` — React + TypeScript + Vite.
-- `backend/` — Python + FastAPI.
-- `supabase/` — PostgreSQL migrations and database checks.
-- `docs/` — architecture, requirements traceability and decisions.
+## Current implementation
+| Module | Status |
+|---|---|
+| Tenant/role access and audit | Implemented; security fixtures exercised |
+| Applicant portal and staff admissions | Implemented for pre-provisioned confirmed-email accounts |
+| Fee plans, CSV reconciliation and adjustment records | Implemented; rollback workflow tests passed |
+| Academic data and faculty assignment | Implemented; active faculty validation and load check |
+| Timetable generation, saved versions and registrar approval | Implemented; constraint solver and database fixtures passed |
+| ParentConnect | Consent-filtered in-app notice and manual queue processing |
+| Email/SMS, public signup, advanced AI assistant and placement | Pending |
 
-## Data and safety
+See the [P0 verification matrix](docs/p0-verification.md) for current evidence and remaining gaps. Browser authentication and real storage-file transfer have not yet been independently verified. No real student or guardian data is included.
 
-- Use synthetic/demo records only.
-- Never commit API keys, database passwords, service-role keys, real student identity documents or payment records.
-- Keep service-role credentials server-side.
-- Enforce tenant isolation and least privilege with database RLS.
-- Require human approval for sensitive institutional decisions.
-- AI-generated suggestions are advisory and never authoritative decisions.
-
-## Local development
-
-Setup instructions will be maintained in `docs/` as the frontend and backend scaffolding is inspected and verified.
+## Important data safety
+Never commit API keys, service-role keys, DB passwords, actual identity documents or bank records. Use synthetic records only. Keep privileged credentials server-side and human approval for sensitive institutional decisions. No real payment is made by this demo.

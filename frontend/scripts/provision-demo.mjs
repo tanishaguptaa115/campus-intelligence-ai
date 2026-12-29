@@ -2,10 +2,12 @@
 import { createClient } from '@supabase/supabase-js';
 const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DEMO_EMAIL, DEMO_PASSWORD, DEMO_ROLE='registrar' }=process.env;
 const org='11111111-1111-4111-8111-111111111111';
-if(!SUPABASE_URL||!SUPABASE_SERVICE_ROLE_KEY||!DEMO_EMAIL||!DEMO_PASSWORD||DEMO_PASSWORD.length<14||!['registrar','admissions_officer','accounts_officer','finance_head','timetable_coordinator','head_of_department'].includes(DEMO_ROLE)) throw new Error('Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DEMO_EMAIL, DEMO_PASSWORD (14+ chars); DEMO_ROLE registrar, admissions_officer, accounts_officer, finance_head, timetable_coordinator or head_of_department.');
+if(process.env.DEMO_CONFIRM!=='ASTER_SYNTHETIC_ONLY') throw new Error('Set DEMO_CONFIRM=ASTER_SYNTHETIC_ONLY after verifying the target demo project.');
+if(!SUPABASE_URL||!SUPABASE_SERVICE_ROLE_KEY||!DEMO_EMAIL||!DEMO_PASSWORD||DEMO_PASSWORD.length<14||!['registrar','admissions_officer','accounts_officer','finance_head','timetable_coordinator','head_of_department','teacher','guardian','applicant','student','system_administrator','campus_administrator','placement_officer'].includes(DEMO_ROLE)) throw new Error('Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DEMO_EMAIL, DEMO_PASSWORD (14+ chars); DEMO_ROLE registrar, admissions_officer, accounts_officer, finance_head, timetable_coordinator head_of_department, teacher, guardian, applicant, student, system_administrator, campus_administrator or placement_officer.');
 const client=createClient(SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const {data:campus,error:campusError}=await client.from('organizations').select('id,name').eq('id',org).single();
 if(campusError||campus?.name!=='Aster Demo University') throw new Error('Demo campus missing. Apply the synthetic seed in the correct project first.');
+if(!DEMO_EMAIL.toLowerCase().endsWith('@example.invalid')) throw new Error('Use a synthetic @example.invalid address. No real email will be sent.');
 const {data,error}=await client.auth.admin.createUser({email:DEMO_EMAIL,password:DEMO_PASSWORD,email_confirm:true,app_metadata:{active_organization_id:org}});
 if(error||!data.user)throw new Error(error?.message??'User creation failed.');
 const user=data.user.id;
