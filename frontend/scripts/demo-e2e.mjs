@@ -7,9 +7,10 @@ import {pathToFileURL} from "node:url";
 
 const org="11111111-1111-4111-8111-111111111111",dept="22222222-2222-4222-8222-222222222222",programme="33333333-3333-4333-8333-333333333333",term="44444444-4444-4444-8444-444444444444",section="66666666-6666-4666-8666-666666666666",bank="77777777-7777-4777-8777-777777777777";
 const roles=["applicant","admissions_officer","registrar","accounts_officer","timetable_coordinator","teacher","guardian"];
-export function syntheticPdf(label){
+export function syntheticPdf(label,hiddenText=""){
  const safe=String(label).replace(/[^a-zA-Z0-9 -]/g," ").slice(0,90);
- const stream="BT /F1 18 Tf 48 740 Td (SYNTHETIC DEMO ONLY) Tj 0 -32 Td /F1 12 Tf ("+safe+") Tj 0 -24 Td (Not a genuine identity or academic document.) Tj ET";
+ const hidden=String(hiddenText).replace(/[^a-zA-Z0-9 -]/g," ").slice(0,90);
+ const stream="BT /F1 18 Tf 48 740 Td (SYNTHETIC DEMO ONLY) Tj 0 -32 Td /F1 12 Tf ("+safe+") Tj 0 -24 Td (Not a genuine identity or academic document.) Tj"+(hidden?" 0 -24 Td 3 Tr ("+hidden+") Tj 0 Tr":"")+" ET";
  const objects=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Kids [3 0 R] /Count 1 >>","<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>","<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>","<< /Length "+Buffer.byteLength(stream)+" >>\nstream\n"+stream+"\nendstream"];
  let pdf="%PDF-1.4\n",offsets=[0];for(let i=0;i<objects.length;i++){offsets.push(Buffer.byteLength(pdf));pdf+=(i+1)+" 0 obj\n"+objects[i]+"\nendobj\n";}
  const start=Buffer.byteLength(pdf);pdf+="xref\n0 "+offsets.length+"\n0000000000 65535 f \n"+offsets.slice(1).map(x=>String(x).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+start+"\n%%EOF\n";return Buffer.from(pdf);

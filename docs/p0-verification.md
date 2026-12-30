@@ -1,13 +1,13 @@
 # P0 verification matrix — 31 December 2026
 
-Backend regression fixture scripts were rerun against the connected hosted demo database, then rolled back. Frontend production build and 10 tests passed (including two demo runner unit tests). This is evidence of tested scenarios, not a claim that every P0 item has passed.
+Backend regression fixture scripts were rerun against the connected hosted demo database, then rolled back. Latest frontend production build and 20 tests passed. This is evidence of tested scenarios, not a claim that every P0 item has passed.
 
 | PRD test | Evidence / status |
 |---|---|
 | T-01 last seat concurrent offers | Actual simultaneous hosted API requests passed in persistent synthetic demo: one offer and one seat rejection |
 | T-02 fee plan | Admissions and finance rollback workflow checked |
 | T-03 returned required document | Applicant rollback test passed |
-| T-04 expired hold frees capacity | Expiry filtering implemented; scheduled cleanup and time-based end-to-end test pending |
+| T-04 expired hold frees capacity | Hosted rollback: past deadline, worker expires hold, next eligible applicant successfully takes the only seat; scheduler registered |
 | T-05 match scores 68/59/50 | Finance rollback script passed |
 | T-06 duplicate statement | Finance rollback script passed |
 | T-07 own refund approval denied | Adjustment rollback script passed |
@@ -15,9 +15,9 @@ Backend regression fixture scripts were rerun against the connected hosted demo 
 | T-09 repair | Local solver test, live 17+17 split fixture passed |
 | T-10 consent withdrawn | ParentConnect 34-student test passed |
 | T-11 34 lab hours vs 30 supply | Local preflight test passed |
-| T-12 another applicant's file | Cross-app ownership fixture passed; cross-app signed URL test on actual Storage still pending; own byte-exact signed download passed |
-| T-13 accounts opens mark sheet | Actual authenticated Accounts client denied signed evidence URL; denial-audit event verification pending |
-| T-16 hidden certificate instructions | No OCR/LLM document interpretation; explicit adversarial file test pending |
+| T-12 another applicant's file | Hosted Storage RLS on real demo object and cross-applicant authorization/denial audit passed with simulated JWT; actual second-client signed URL check pending |
+| T-13 accounts opens mark sheet | Actual authenticated Accounts client denied signed evidence URL; audit RPC denied and logged in hosted rollback test |
+| T-16 hidden certificate instructions | No OCR/LLM interpretation; invisible instruction PDF generation unit test passed; actual adversarial upload verification pending |
 | T-18 16+4 against 18 hours | Faculty allocation trigger and rollback test |
 | T-20 incorrect statement total | Finance rollback script passed |
 | T-21 split over-allocation | Finance rollback script passed |
@@ -66,3 +66,15 @@ Added narrow authenticated RPCs for applicant-owned reconciled installments and 
 - Registrar/admissions screen automatically invokes the existing scoped expiry cleanup before refreshing records, in addition to the manual control. Database offer issuance already excludes time-expired reservations when calculating capacity. Accepted overdue records are preserved for human review rather than silently changed to expired. No background pg_cron job is enabled; staff refresh is required for persisted unaccepted-offer status transition. Do not claim unattended expiry scheduling.
 - No synthetic demo data reset and no external email or payment initiated.
 - Dedicated seat-expiry hosted rollback test also passed: expired unaccepted hold released, application transitioned to expired, second invocation returns zero, accepted overdue hold unchanged, student invocation denied.
+
+
+## P0 closure iteration
+- Added a database-owner-only bounded expiry worker; it closes overdue unaccepted offers, attributes events to a system actor rather than impersonating staff, and skips locks. Accepted overdue records remain for staff review. Job registered in pg_cron every five minutes.
+- Hosted rollback capacity test passed using the existing synthetic one-seat race: move winning hold deadline into past, invoke worker, observe expired/released status and system audit; issue the other eligible applicant's offer into the newly free seat; exactly one active hold remains. Authenticated worker invocation denied. Registrar audit feed allowed, Accounts audit feed denied.
+- Registrar/system administrator now have a read-only campus audit history view (latest 200 metadata rows; no private before/after payload).
+- Extended hosted test verified Storage RLS against an actual existing synthetic object: owner can see it, unrelated applicant and Accounts cannot see it, denial events have no object ID. SQL-simulated JWT does not replace actual signed-URL API verification for a second applicant.
+- Parent portal worker processes only already-queued in-app notices in an active campus during allowed hours. It reuses the same consent, link and rate-limit logic and lock order as the staff process action. Job registered every five minutes; hosted rollback test delivered existing synthetic notice to guardian inbox in a simulated eligible time window and denied guardian worker execution. Original queued notice and timezone preserved by rollback.
+- Both cron jobs are registered and active. Hosted cron history confirms both succeeded at 01:05 IST on 31 December 2026. Worker effects were tested with rollback; actual delivery when the real quiet-hour window opens is still to be observed. All 41 public tables still have RLS enabled.
+- 20 unit tests and production build passed. Browser automation could not start in this execution environment (Chromium binary missing); real visual verification at 390/768/1440 px remains outstanding.
+- A follow-up runner, frontend/scripts/verify-existing-demo.mjs, checks actual Auth portal access, applicant receipt, teacher schedule, cross-applicant signed URL denial, denial audit and invisible-instruction PDF upload in a new synthetic applicant fixture. Syntax validated, not run remotely: private local credentials are required. Does not reset data or send any external email/payment.
+- Email sender integration is implemented and mock-tested, but provider configuration, an authorized opted-in test recipient, and actual delivery proof are not available. Fresh database replay, complete responsive visual verification, literal PRD HTTP codes and setup-under-30-minutes proof remain unverified. P0 cannot honestly be declared fully acceptance-tested yet.

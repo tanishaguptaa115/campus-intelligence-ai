@@ -15,10 +15,13 @@ begin
  perform set_config('request.jwt.claims',jsonb_build_object('sub',applicant,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
  execute 'set local role authenticated';
  if not public.request_admission_document_link(path) then raise exception 'Owner denied';end if;
+ if not exists(select 1 from storage.objects where bucket_id='admission-documents' and name=path) then raise exception 'Owner RLS blocked existing object';end if;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',other,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
  if public.request_admission_document_link(path) then raise exception 'Cross-applicant authorization leaked';end if;
+ if exists(select 1 from storage.objects where bucket_id='admission-documents' and name=path) then raise exception 'Cross-applicant Storage RLS leaked object';end if;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',accounts,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
  if public.request_admission_document_link(path) then raise exception 'Accounts authorization leaked';end if;
+ if exists(select 1 from storage.objects where bucket_id='admission-documents' and name=path) then raise exception 'Accounts Storage RLS leaked object';end if;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',staff,'role','authenticated','app_metadata',jsonb_build_object('active_organization_id',org))::text,true);
  if not public.request_admission_document_link(path) then raise exception 'Registrar denied';end if;
  if public.request_admission_document_link('invalid-synthetic-path') then raise exception 'Invalid path accepted';end if;

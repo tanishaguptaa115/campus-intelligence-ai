@@ -1,0 +1,11 @@
+import {useEffect,useState} from "react";
+import type {SupabaseClient} from "@supabase/supabase-js";
+import {RefreshCw,ShieldCheck} from "lucide-react";
+type Event={id:string;occurred_at:string;actor_id:string|null;actor_type:string;action:string;object_type:string;object_id:string|null;request_id:string};
+export function Audit({client,organizationId}:{client:SupabaseClient;organizationId:string}){
+ const [rows,setRows]=useState<Event[]>([]),[busy,setBusy]=useState(true),[error,setError]=useState(""),[query,setQuery]=useState("");
+ async function load(){setBusy(true);setError("");try{const r=await client.rpc("campus_audit_feed",{p_limit:200});if(r.error)throw r.error;setRows((r.data??[]) as Event[]);}catch(e){setRows([]);setError(e&&typeof e==="object"&&"message" in e?String(e.message):"Audit history unavailable.");}finally{setBusy(false);}}
+ useEffect(()=>{void load();},[organizationId]);
+ const visible=rows.filter(r=>[r.actor_id,r.actor_type,r.action,r.object_type,r.object_id,r.request_id].join(" ").toLowerCase().includes(query.toLowerCase().trim()));
+ return <section className="panel stack"><div className="section-head"><div><h2><ShieldCheck size={20}/> Campus audit history</h2><p>Latest 200 campus audit events. Read-only metadata; evidence and private payloads are not displayed.</p></div><button className="secondary" disabled={busy} onClick={()=>void load()}><RefreshCw size={16}/> Refresh</button></div><label>Filter loaded events<input placeholder="Action, actor ID or request ID" value={query} onChange={e=>setQuery(e.target.value)}/></label>{busy&&<p role="status">Loading audit history…</p>}{error&&<div role="alert" className="alert">{error}</div>}{!busy&&!error&&<div className="table-wrap"><table><thead><tr><th>When (local)</th><th>Action</th><th>Actor</th><th>Object</th><th>Request ID</th></tr></thead><tbody>{visible.map(r=><tr key={r.id}><td>{new Date(r.occurred_at).toLocaleString("en-IN")}</td><td>{r.action}</td><td>{r.actor_type==="system"?"Scheduled system worker":<code title={r.actor_id??""}>{r.actor_id??"Unknown"}</code>}</td><td>{r.object_type}<small>{r.object_id??"—"}</small></td><td><code>{r.request_id}</code></td></tr>)}</tbody></table>{!visible.length&&<p>No matching audit events.</p>}</div>}</section>;
+}

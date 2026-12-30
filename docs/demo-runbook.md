@@ -52,3 +52,12 @@ The SQL fixture tests use rolled-back synthetic identities and metadata, not act
 Set `DEMO_RACE_CONFIRM=RUN_SYNTHETIC_LAST_SEAT_RACE` in the private demo environment file before the first run. After the vertical slice, the runner creates a separately labeled synthetic one-seat section and two eligible applications using the normal staff workflow and real synthetic PDFs and launches both real authenticated offer RPCs concurrently. It asserts exactly one success, a capacity-specific rejection, one hold, and one fee plan. These intentional synthetic fixtures persist in the demo tenant; do not use on a real campus. The actual primary workflow still uploads real synthetic PDFs. This optional race has not yet run against the live API; the validator is unit-tested.
 
 The runner uses a service-only `demo_preflight()` RPC to read counts from the fixed fictional Aster campus. It never needs direct service-role access to protected timetable/finance/guardian tables. If the older runner stops with `Preflight timetable_versions:`, replace only `frontend/scripts/demo-e2e.mjs` with the latest committed version and retry after confirming no accounts were created.
+
+
+## Follow-up security verification on the existing demo (do not rerun provisioning)
+Update the source from GitHub without replacing private local environment/account files. From frontend, run in PowerShell:
+
+    $env:DEMO_VERIFY_CONFIRM="VERIFY_EXISTING_ASTER_DEMO"
+    node --env-file=.env.demo.local scripts/verify-existing-demo.mjs
+
+If more than one .env.demo-accounts-*.json file exists, set DEMO_ACCOUNTS_FILE to the exact basename of the original synthetic account file. The script never prints credentials. It signs in to existing roles, checks the enrolled applicant receipt and teacher schedule, and creates one labelled second synthetic applicant with an invisible-instruction PDF. It confirms actual cross-applicant signed URL denial, denial audit, and that the upload does not make the application eligible. The synthetic fixture persists; run once, do not reset or rerun automatic provisioning. If it stops partway, inspect synthetic records and do not repeat blindly. No real email or payment is sent. The in-app queue is now checked by a five-minute database job during permitted hours; email remains separate. The new audit view is available to registrar/system administrator.
