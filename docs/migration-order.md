@@ -22,7 +22,10 @@ For an entirely new empty Supabase database, apply the files in lexical order:
 17. 20261230120000_parent_email_dispatch.sql
 18. 20261230130000_demo_preflight.sql
 19. 20261230140000_self_service_portals.sql
+20. 20261230150000_document_link_audit.sql
 
 After the full schema, apply `supabase/seed/demo_academic.sql`, `supabase/seed/demo_finance.sql`, and optionally `supabase/seed/demo_catalog.sql` and `supabase/seed/demo_knowledge.sql`. Full clean-project replay has not been performed in this environment: fresh setup instructions are an ordered plan, not proof of a clean-room installation.
 
 Hosted database: the self-service portal migration has been applied and both new read RPCs verified; repository filenames are dependency-ordered labels, not hosted migration IDs.
+
+Document link audit migration was applied and rollback smoke assertions passed on the hosted synthetic demo. The frontend requires this migration before updated admissions/applicant document links can be opened.
