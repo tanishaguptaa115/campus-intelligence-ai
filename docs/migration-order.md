@@ -17,6 +17,7 @@ For an entirely new empty Supabase database, apply the files in lexical order:
 12. 20261229215000_faculty_load_guard.sql
 13. 20261229220000_seat_expiry_and_knowledge.sql
 14. 20261230090000_knowledge_governance.sql
+15. 20261230100000_knowledge_retrieval.sql
 
 After the full schema, apply `supabase/seed/demo_academic.sql`, `supabase/seed/demo_finance.sql`, and optionally `supabase/seed/demo_catalog.sql` and `supabase/seed/demo_knowledge.sql`. Full clean-project replay has not been performed in this environment: fresh setup instructions are an ordered plan, not proof of a clean-room installation.
 

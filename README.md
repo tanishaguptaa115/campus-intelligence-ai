@@ -28,7 +28,7 @@ The already-configured Supabase project has applied its hosted migrations. Do **
 | Academic data and faculty assignment | Implemented; active faculty validation and load check |
 | Timetable generation, saved versions and registrar approval | Implemented; constraint solver and database fixtures passed |
 | ParentConnect | Consent-filtered in-app notice and manual queue processing |
-| Campus Knowledge | Role-filtered keyword retrieval and independent policy approval; synthetic sources |
+| Campus Knowledge | Natural-language lexical retrieval, independent policy approval and optional model evidence selection; synthetic sources |
 | Email/SMS, public signup, generative AI assistant and placement | Pending |
 
 See the [P0 verification matrix](docs/p0-verification.md) for current evidence and remaining gaps. Browser authentication and real storage-file transfer have not yet been independently verified. No real student or guardian data is included.
