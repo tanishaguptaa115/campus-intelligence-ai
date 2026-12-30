@@ -27,7 +27,7 @@ The already-configured Supabase project has applied its hosted migrations. Do **
 | Fee plans, CSV reconciliation and adjustment records | Implemented; rollback workflow tests passed |
 | Academic data and faculty assignment | Implemented; active faculty validation and load check |
 | Timetable generation, saved versions and registrar approval | Implemented; constraint solver and database fixtures passed |
-| ParentConnect | Consent-filtered in-app notice, manual queue processing and separate email outbox |
+| ParentConnect | Consent-filtered in-app notice, email outbox and guarded optional test dispatch |
 | Campus Knowledge | Natural-language lexical retrieval, independent policy approval and optional model evidence selection; synthetic sources |
 | Email/SMS, public signup, generative AI assistant and placement | Pending |
 

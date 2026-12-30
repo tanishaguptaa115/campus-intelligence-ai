@@ -13,3 +13,12 @@ test("demo client accepts public anon key only",()=>{
  checkPublicKey(jwt("anon"));
  for(const key of ["sb_secret_example",jwt("service_role"),jwt("authenticated"),""])assert.throws(()=>checkPublicKey(key));
 });
+
+test("last-seat test rejects two successful offers or a non-capacity failure",async()=>{
+ const {assertSeatRace}=await import("../scripts/demo-e2e.mjs");
+ const win={data:{status:"offered",id:"winner"},error:null};
+ const lose={data:null,error:{message:"No seat is free"}};
+ assert.equal(assertSeatRace([win,lose]).id,"winner");
+ assert.throws(()=>assertSeatRace([win,win]));
+ assert.throws(()=>assertSeatRace([win,{error:{message:"Invalid eligibility"}}]));
+});

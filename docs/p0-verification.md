@@ -38,3 +38,8 @@ A temporary service-role-only hosted Auth/Storage smoke endpoint was deployed an
 A separate email-preference and outbox workflow was added. It never sends email; a verified sender/provider and authorized end-to-end dispatch test are still outstanding.
 
 Hosted email rollback test passed: four consent/recipient cases, 28 portal deliveries, two eligible email intents, duplicate preparation prevented, withdrawal skipped and no external delivery. Seven-role integrated vertical slice passed again; frontend build and 14 unit tests passed. Database confirmed 41/41 public tables protected by RLS, zero users, applications, uploaded admission files and outbox rows after cleanup/rollback.
+
+### Controlled sender and concurrent seat test
+The hosted dispatch migration and service-only claim/finish SQL test passed: verified consent and allowlist checked, unauthorized direct claim denied, provider result recorded correctly, duplicate claim/finish blocked. Deployed `parent-email-dispatch` with JWT verification; anonymous invocation returned 403. Four local mocked provider tests and a last-seat result-validator test passed (19 total frontend/runner tests; production build passed). No external email was sent. No verified sender or allowlisted recipient is configured here.
+
+The live offer function was inspected: it locks the application and section row before reading occupied capacity and creating the hold/fee plan. The optional real simultaneous last-seat test is now part of the private demo runner (see demo runbook); it has not been executed in the hosted API because local demo credentials remain unconfigured. Do not count it as a passed concurrency test. All actual Auth, Storage and browser tests still require the private local run.

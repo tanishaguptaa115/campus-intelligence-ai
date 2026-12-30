@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {handler} from "../../supabase/functions/parent-email-dispatch/index.ts";
+const id="11111111-1111-4111-8111-111111111111",attempt="22222222-2222-4222-8222-222222222222",other="33333333-3333-4333-8333-333333333333";
+const cfg={SUPABASE_URL:"https://example.invalid",SUPABASE_ANON_KEY:"test-anon",SUPABASE_SERVICE_ROLE_KEY:"test-service",RESEND_API_KEY:"test-provider",CAMPUS_EMAIL_FROM:"Demo <sender@example.invalid>",CAMPUS_EMAIL_ALLOWED_TO:"guardian@example.invalid",CAMPUS_EMAIL_ENABLED:"true"};
+const req=()=>new Request("https://edge.invalid",{method:"POST",headers:{Authorization:"Bearer test-user"},body:JSON.stringify({notice_id:id,confirm:true})});
+const reply=(x,status=200)=>new Response(JSON.stringify(x),{status});
+function mock({permission=200,provider=200,claimEmail=cfg.CAMPUS_EMAIL_ALLOWED_TO,claimStatus="claimed",finish=true}={}){
+ const calls=[];const fetcher=async(url,opts)=>{calls.push([url,opts]);if(url.includes("/auth/v1/user"))return reply({id:other,app_metadata:{active_organization_id:id}});if(url.includes("parent_email_counts"))return reply([],permission);if(url.includes("parent_email_claim"))return reply({status:claimStatus,id,attempt,email:claimEmail});if(url.includes("parent_email_finish"))return reply(finish);return reply({id:"test-provider-id"},provider);};return {calls,fetcher};
+}
+test("disabled email never claims or invokes provider",async()=>{const m=mock();const r=await handler(req(),n=>n==="CAMPUS_EMAIL_ENABLED"?"false":cfg[n],m.fetcher);assert.equal((await r.json()).status,"disabled");assert.equal(m.calls.length,2);});
+test("nonstaff blocked before claim",async()=>{const m=mock({permission:403});assert.equal((await handler(req(),n=>cfg[n],m.fetcher)).status,403);assert.equal(m.calls.length,2);});
+test("allowlisted claim sends generic template and records provider acceptance",async()=>{const m=mock();const r=await handler(req(),n=>cfg[n],m.fetcher);assert.equal((await r.json()).status,"provider_accepted");const provider=m.calls[3];assert.equal(provider[0],"https://api.resend.com/emails");assert.equal(provider[1].headers["Idempotency-Key"],"campus-email-"+id);assert.deepEqual(JSON.parse(provider[1].body).to,[cfg.CAMPUS_EMAIL_ALLOWED_TO]);assert.ok(!provider[1].body.includes("test-user"));assert.equal(JSON.parse(m.calls[4][1].body).p_state,"provider_accepted");});
+test("unexpected recipient never sent; uncertain provider outcome never automatically retried",async()=>{const m=mock({claimEmail:"other@example.invalid"});assert.equal((await handler(req(),n=>cfg[n],m.fetcher)).status,503);assert.equal(m.calls.length,3);const outage=mock({provider:500});assert.equal((await (await handler(req(),n=>cfg[n],outage.fetcher)).json()).status,"uncertain");assert.equal(outage.calls.filter(x=>x[0].includes("api.resend.com")).length,1);});

@@ -25,6 +25,34 @@ const requireResult=(r,label)=>{if(r.error)throw Error(label+": "+r.error.messag
 const rpc=async(c,name,args={})=>requireResult(await c.rpc(name,args),name);
 function date(d){return d.toISOString().slice(0,10);}
 const plusDays=(d,n)=>new Date(d.getTime()+n*86400000);
+export function assertSeatRace(results){
+ assert.equal(results.length,2);
+ const winners=results.filter(r=>!r.error&&r.data?.status==="offered");
+ const losers=results.filter(r=>r.error&&/no seat is free/i.test(r.error.message??""));
+ assert.equal(winners.length,1,"Exactly one request must receive the last seat");
+ assert.equal(losers.length,1,"Other request must be rejected specifically for capacity");
+ return winners[0].data;
+}
+async function testLastSeat(admin,registrar,registrarId,run){
+ // A separately named one-seat section and synthetic verified metadata fixtures persist for evidence.
+ const raceSection=randomUUID();
+ requireResult(await admin.from("sections").insert({id:raceSection,organization_id:org,programme_id:programme,academic_term_id:term,code:"RACE-"+run,name:"Synthetic last-seat race",capacity:1,status:"active",created_by:registrarId,updated_by:registrarId}),"Race section");
+ const required=requireResult(await admin.from("programme_document_requirements").select("document_type").eq("organization_id",org).eq("programme_id",programme),"Race document requirements");
+ assert(required.length>0);
+ const apps=[randomUUID(),randomUUID()];
+ for(const [i,app] of apps.entries()){
+  requireResult(await admin.from("admission_applications").insert({id:app,organization_id:org,programme_id:programme,academic_term_id:term,applicant_name:"Synthetic race applicant "+(i+1),contact_email:"race-"+run+"-"+i+"@example.invalid",eligibility_percent:71.4,eligibility_result:{passed:true},status:"documents_verified",created_by:registrarId,updated_by:registrarId}),"Race applicant");
+  requireResult(await admin.from("admission_documents").insert(required.map(d=>({organization_id:org,application_id:app,document_type:d.document_type,object_path:org+"/"+app+"/"+randomUUID()+".pdf",status:"verified",uploaded_by:registrarId,verified_by:registrarId,verified_at:new Date().toISOString()}))),"Race metadata only");
+ }
+ const replyBy=plusDays(new Date(),2).toISOString();
+ const results=await Promise.all(apps.map(app=>registrar.rpc("issue_admission_offer",{p_application:app,p_expected_version:1,p_section:raceSection,p_reply_by:replyBy})));
+ const winner=assertSeatRace(results);
+ const holds=requireResult(await admin.from("admission_seat_holds").select("application_id,status").eq("organization_id",org).eq("section_id",raceSection),"Race hold verification");
+ assert.equal(holds.length,1);assert.equal(holds[0].application_id,winner.id);
+ const plans=requireResult(await admin.from("admission_fee_plans").select("application_id").eq("organization_id",org).in("application_id",apps),"Race fee plan verification");
+ assert.equal(plans.length,1);assert.equal(plans[0].application_id,winner.id);
+ console.log("PASS: two simultaneous API offer requests, one last seat, one capacity rejection, exactly one hold and fee plan.");
+}
 async function main(){
  const env=process.env;
  assert.equal(env.DEMO_CONFIRM,"RUN_PERSISTENT_SYNTHETIC_DEMO","Set DEMO_CONFIRM=RUN_PERSISTENT_SYNTHETIC_DEMO only after checking your demo project.");
@@ -107,6 +135,7 @@ async function main(){
  const notice=await rpc(officer,"parent_queue",{p_section:section});const result=await rpc(officer,"parent_process",{p_notice:notice});
  if(result.deferred)console.log("DEFERRED: portal delivery respects quiet hours. Process from staff portal at "+result.not_before);
  else {assert.equal(result.delivered,1);assert.equal((await rpc(guardian,"parent_inbox")).notices.length,1);console.log("PASS: guardian consent and portal notice.");}
+ if(env.DEMO_RACE_CONFIRM==="RUN_SYNTHETIC_LAST_SEAT_RACE")await testLastSeat(admin,registrar,ids.registrar,run);
  console.log("SUCCESS: persistent synthetic demo prepared. Open the frontend and use the locally saved account credentials; no real email or payment was sent.");
  }catch(e){console.error("STOPPED: "+errorSafe(e)+" — partial synthetic data may exist. Do not rerun automatically. Review the demo project and private account file.");process.exitCode=1;}
  finally{for(const c of Object.values(clients))await c.auth.signOut().catch(()=>{});}
