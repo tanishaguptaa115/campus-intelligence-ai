@@ -21,7 +21,7 @@ export function checkPublicKey(key){
  let payload;try{payload=JSON.parse(Buffer.from(parts[1],"base64url").toString());}catch{throw Error("Invalid public key format.");}
  if(payload.role!=="anon")throw Error("Refusing a non-anon JWT key for user clients.");
 }
-const requireResult=(r,label)=>{if(r.error)throw Error(label+": "+r.error.message);return r.data;};
+const requireResult=(r,label)=>{if(r.error)throw Error(label+": "+(r.error.message||r.error.code||("HTTP "+r.status)));return r.data;};
 const rpc=async(c,name,args={})=>requireResult(await c.rpc(name,args),name);
 function date(d){return d.toISOString().slice(0,10);}
 const plusDays=(d,n)=>new Date(d.getTime()+n*86400000);
@@ -33,23 +33,30 @@ export function assertSeatRace(results){
  assert.equal(losers.length,1,"Other request must be rejected specifically for capacity");
  return winners[0].data;
 }
-async function testLastSeat(admin,registrar,registrarId,run){
- // A separately named one-seat section and synthetic verified metadata fixtures persist for evidence.
+async function testLastSeat(registrar,officer,registrarId,run){
  const raceSection=randomUUID();
- requireResult(await admin.from("sections").insert({id:raceSection,organization_id:org,programme_id:programme,academic_term_id:term,code:"RACE-"+run,name:"Synthetic last-seat race",capacity:1,status:"active",created_by:registrarId,updated_by:registrarId}),"Race section");
- const required=requireResult(await admin.from("programme_document_requirements").select("document_type").eq("organization_id",org).eq("programme_id",programme),"Race document requirements");
+ requireResult(await registrar.from("sections").insert({id:raceSection,organization_id:org,programme_id:programme,academic_term_id:term,code:"RACE-"+run,name:"Synthetic last-seat race",capacity:1,status:"active",created_by:registrarId,updated_by:registrarId}),"Race section");
+ const required=requireResult(await officer.from("programme_document_requirements").select("document_type").eq("organization_id",org).eq("programme_id",programme),"Race document requirements");
  assert(required.length>0);
- const apps=[randomUUID(),randomUUID()];
- for(const [i,app] of apps.entries()){
-  requireResult(await admin.from("admission_applications").insert({id:app,organization_id:org,programme_id:programme,academic_term_id:term,applicant_name:"Synthetic race applicant "+(i+1),contact_email:"race-"+run+"-"+i+"@example.invalid",eligibility_percent:71.4,eligibility_result:{passed:true},status:"documents_verified",created_by:registrarId,updated_by:registrarId}),"Race applicant");
-  requireResult(await admin.from("admission_documents").insert(required.map(d=>({organization_id:org,application_id:app,document_type:d.document_type,object_path:org+"/"+app+"/"+randomUUID()+".pdf",status:"verified",uploaded_by:registrarId,verified_by:registrarId,verified_at:new Date().toISOString()}))),"Race metadata only");
+ const apps=[];
+ for(let i=0;i<2;i++){
+  const app=await rpc(officer,"create_admission",{p_programme:programme,p_term:term,p_name:"Synthetic Race Applicant "+(i+1),p_email:"race-"+run+"-"+i+"@example.invalid",p_score:71.4});
+  const submitted=await rpc(officer,"advance_admission",{p_application:app,p_expected_version:1,p_action:"submit"});assert.equal(submitted.status,"submitted");
+  for(const d of required){
+   const path=org+"/"+app+"/"+randomUUID()+".pdf";
+   requireResult(await officer.storage.from("admission-documents").upload(path,syntheticPdf("Race "+d.document_type),{contentType:"application/pdf",upsert:false}),"Race synthetic PDF");
+   const doc=await rpc(officer,"register_admission_document",{p_application:app,p_type:d.document_type,p_path:path});
+   await rpc(officer,"decide_admission_document",{p_document:doc,p_verified:true,p_reason:null});
+  }
+  const verified=await rpc(officer,"advance_admission",{p_application:app,p_expected_version:submitted.version,p_action:"verify_documents"});assert.equal(verified.status,"documents_verified");
+  apps.push({id:app,version:verified.version});
  }
  const replyBy=plusDays(new Date(),2).toISOString();
- const results=await Promise.all(apps.map(app=>registrar.rpc("issue_admission_offer",{p_application:app,p_expected_version:1,p_section:raceSection,p_reply_by:replyBy})));
+ const results=await Promise.all(apps.map(app=>registrar.rpc("issue_admission_offer",{p_application:app.id,p_expected_version:app.version,p_section:raceSection,p_reply_by:replyBy})));
  const winner=assertSeatRace(results);
- const holds=requireResult(await admin.from("admission_seat_holds").select("application_id,status").eq("organization_id",org).eq("section_id",raceSection),"Race hold verification");
+ const holds=requireResult(await registrar.from("admission_seat_holds").select("application_id,status").eq("organization_id",org).eq("section_id",raceSection),"Race hold verification");
  assert.equal(holds.length,1);assert.equal(holds[0].application_id,winner.id);
- const plans=requireResult(await admin.from("admission_fee_plans").select("application_id").eq("organization_id",org).in("application_id",apps),"Race fee plan verification");
+ const plans=requireResult(await registrar.from("admission_fee_plans").select("application_id").eq("organization_id",org).in("application_id",apps.map(a=>a.id)),"Race fee plan verification");
  assert.equal(plans.length,1);assert.equal(plans[0].application_id,winner.id);
  console.log("PASS: two simultaneous API offer requests, one last seat, one capacity rejection, exactly one hold and fee plan.");
 }
@@ -64,9 +71,11 @@ async function main(){
  const admin=createClient(url.origin,env.SUPABASE_SERVICE_ROLE_KEY,settings);
  const campus=requireResult(await admin.from("organizations").select("id,name").eq("id",org).single(),"Verify demo campus");
  assert.equal(campus.name,"Aster Demo University");
+ const counts=await rpc(admin,"demo_preflight");
  for(const table of ["organization_memberships","admission_applications","student_enrollments","faculty_profiles","timetable_versions","timetable_slots","finance_payments","parent_notices"]){
-  const r=await admin.from(table).select("*",{count:"exact",head:true}).eq("organization_id",org);if(r.error)throw Error("Preflight "+table+": "+r.error.message);assert.equal(r.count,0,"Refuse repeated or non-empty demo: "+table);
+  assert.equal(Number(counts[table]),0,"Refuse repeated or non-empty demo: "+table);
  }
+ console.log("PASS: service-only demo preflight verified empty synthetic campus.");
  const run=randomBytes(5).toString("hex"),credentialsFile=".env.demo-accounts-"+run+".json";
  assert(!existsSync(credentialsFile),"Credentials file already exists.");
  const credentials=Object.fromEntries(roles.map(role=>[role,{email:role.replaceAll("_","-")+"-"+run+"@example.invalid",password:randomBytes(24).toString("base64url")+"!Aa1"}]));
@@ -135,7 +144,7 @@ async function main(){
  const notice=await rpc(officer,"parent_queue",{p_section:section});const result=await rpc(officer,"parent_process",{p_notice:notice});
  if(result.deferred)console.log("DEFERRED: portal delivery respects quiet hours. Process from staff portal at "+result.not_before);
  else {assert.equal(result.delivered,1);assert.equal((await rpc(guardian,"parent_inbox")).notices.length,1);console.log("PASS: guardian consent and portal notice.");}
- if(env.DEMO_RACE_CONFIRM==="RUN_SYNTHETIC_LAST_SEAT_RACE")await testLastSeat(admin,registrar,ids.registrar,run);
+ if(env.DEMO_RACE_CONFIRM==="RUN_SYNTHETIC_LAST_SEAT_RACE")await testLastSeat(registrar,officer,ids.registrar,run);
  console.log("SUCCESS: persistent synthetic demo prepared. Open the frontend and use the locally saved account credentials; no real email or payment was sent.");
  }catch(e){console.error("STOPPED: "+errorSafe(e)+" — partial synthetic data may exist. Do not rerun automatically. Review the demo project and private account file.");process.exitCode=1;}
  finally{for(const c of Object.values(clients))await c.auth.signOut().catch(()=>{});}

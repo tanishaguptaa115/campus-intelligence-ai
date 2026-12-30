@@ -20,6 +20,7 @@ For an entirely new empty Supabase database, apply the files in lexical order:
 15. 20261230100000_knowledge_retrieval.sql
 16. 20261230110000_parent_email_outbox.sql
 17. 20261230120000_parent_email_dispatch.sql
+18. 20261230130000_demo_preflight.sql
 
 After the full schema, apply `supabase/seed/demo_academic.sql`, `supabase/seed/demo_finance.sql`, and optionally `supabase/seed/demo_catalog.sql` and `supabase/seed/demo_knowledge.sql`. Full clean-project replay has not been performed in this environment: fresh setup instructions are an ordered plan, not proof of a clean-room installation.
 
