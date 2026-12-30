@@ -31,3 +31,10 @@ The cross-module rollback test `supabase/tests/vertical_slice_smoke.sql` passed:
 - Email delivery/worker, automated seat-expiry status cleanup, self-service signup/OTP, complete guardian age-based consent renewal pending.
 - Allocation guard enforces base planned teaching hours per term. Laboratory-group workload is checked again by timetable constraints; other non-teaching duties, qualifications-only allocation and exceptions need more work.
 - Attendance, RAG, placement and advanced AI features not yet implemented.
+
+## December 30 follow-up
+A temporary service-role-only hosted Auth/Storage smoke endpoint was deployed and called via the connector. The strict service credential check returned HTTP 403 twice (including a diagnostic build). No authentication or storage checks ran and no fixture creation was attempted. The temporary function was deleted. Do not relax its authorization; run the existing private VS Code demo runner with the owner-supplied local service role and public key instead. No credentials were printed or committed.
+
+A separate email-preference and outbox workflow was added. It never sends email; a verified sender/provider and authorized end-to-end dispatch test are still outstanding.
+
+Hosted email rollback test passed: four consent/recipient cases, 28 portal deliveries, two eligible email intents, duplicate preparation prevented, withdrawal skipped and no external delivery. Seven-role integrated vertical slice passed again; frontend build and 14 unit tests passed. Database confirmed 41/41 public tables protected by RLS, zero users, applications, uploaded admission files and outbox rows after cleanup/rollback.
