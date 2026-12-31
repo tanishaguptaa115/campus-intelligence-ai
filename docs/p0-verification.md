@@ -15,9 +15,9 @@ Backend regression fixture scripts were rerun against the connected hosted demo 
 | T-09 repair | Local solver test, live 17+17 split fixture passed |
 | T-10 consent withdrawn | ParentConnect 34-student test passed |
 | T-11 34 lab hours vs 30 supply | Local preflight test passed |
-| T-12 another applicant's file | Hosted Storage RLS on real demo object and cross-applicant authorization/denial audit passed with simulated JWT; actual second-client signed URL check pending |
+| T-12 another applicant's file | Hosted Storage RLS on real demo object and cross-applicant authorization/denial audit passed with simulated JWT; owner-run actual second-client Storage denial and denial audit subsequently passed |
 | T-13 accounts opens mark sheet | Actual authenticated Accounts client denied signed evidence URL; audit RPC denied and logged in hosted rollback test |
-| T-16 hidden certificate instructions | No OCR/LLM interpretation; invisible instruction PDF generation unit test passed; actual adversarial upload verification pending |
+| T-16 hidden certificate instructions | No OCR/LLM interpretation; invisible instruction PDF generation unit test passed; owner-run actual adversarial upload passed (application submitted, document pending) |
 | T-18 16+4 against 18 hours | Faculty allocation trigger and rollback test |
 | T-20 incorrect statement total | Finance rollback script passed |
 | T-21 split over-allocation | Finance rollback script passed |
@@ -84,4 +84,14 @@ Added narrow authenticated RPCs for applicant-owned reconciled installments and 
 - Actual persistent ParentConnect delivery: eligible at 08:00:00 IST and delivered at 08:00:00.039098 IST, without manual processing. Guardian inbox returned exactly one delivered notice using the existing guardian identity in a SQL-simulated authenticated JWT context; guardian worker execution and Accounts inbox access were denied. No real email was sent.
 - Re-executed the self-service portal, document-link audit / Storage RLS, and expiry-worker capacity rollback scripts successfully against the persistent synthetic demo. No fixture changes retained.
 - Read-only counts: 41/41 public tables have RLS enabled; seven active role memberships; three synthetic applications (one enrolled, one offered, one documents verified); 12 synthetic stored documents.
-- Local frontend tests: 20 passed, zero failed/skipped. TypeScript/Vite production build succeeded. The private environment and account file are unavailable in this workspace; the connected browser could not attach to the originating Windows localhost session. Actual second-applicant API sign-in/URL denial and invisible PDF upload, fresh setup replay, responsive browser checks and authorized email delivery are not certified by this recheck. The existing private follow-up command is in the demo runbook. Do not share credentials or reset the demo.
+- Local frontend tests: 20 passed, zero failed/skipped. TypeScript/Vite production build succeeded. The private environment and account file are unavailable in this workspace; the connected browser could not attach to the originating Windows localhost session. Actual second-applicant API sign-in/URL denial and invisible PDF upload were not certified by this recheck but subsequently passed in the owner-run follow-up below. Fresh database setup replay, responsive browser checks and authorized email delivery remain unverified. The existing private follow-up command is in the demo runbook. Do not share credentials or reset the demo.
+
+## Owner-run authenticated follow-up — 31 December 2026, approximately 12:20 IST
+The owner restored the original private demo environment and account file into a fresh GitHub ZIP and ran `npm.cmd ci` (79 packages installed, zero vulnerabilities reported by that installation's audit). npm warned about pending esbuild postinstall script approval; no security policy change was required to run the independent verification script. In the local Windows frontend terminal, `node --env-file=.env.demo.local scripts/verify-existing-demo.mjs` exited successfully, with the following results supplied by the owner:
+
+- PASS: actual Auth, own signed link, Accounts denial, applicant receipt balance, teacher schedule and role isolation.
+- PASS: guardian inbox contains a consented portal notice.
+- PASS: actual cross-applicant Storage denial; denial audit; hidden certificate instruction left application submitted and document pending.
+- SUCCESS: verification fixture retained in synthetic campus. No external email or real payment was sent.
+
+This closes the previously pending actual authenticated cross-applicant and adversarial certificate upload scenarios (T-12 and T-16); the runner also reconfirmed T-13 and the guardian inbox. These results are from the owner's reported local terminal, not from a new remote browser run. Do not rerun the fixture script or delete its records blindly. No credentials are included. Remaining acceptance gaps: externally delivered authorized test email, clean database setup/migration replay, responsive visual checks, literal PRD HTTP codes and complete setup timing. Local npm dependency installation alone is not a clean database setup or new production-build proof.
